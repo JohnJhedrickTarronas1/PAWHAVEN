@@ -4,8 +4,10 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
@@ -64,9 +66,14 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "vetcare.wsgi.application"
 
-# Use DATABASE_URL (e.g., Postgres) in deployed environments like Vercel;
+# Use Postgres from DATABASE_URL or Supabase/Vercel POSTGRES_* variables when present;
 # fall back to local SQLite with IMMEDIATE transactions when unset.
-DATABASE_URL = os.environ.get("DATABASE_URL")
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL")
+    or os.environ.get("POSTGRES_URL")
+    or os.environ.get("POSTGRES_PRISMA_URL")
+    or os.environ.get("POSTGRES_URL_NON_POOLING")
+)
 
 if DATABASE_URL:
     use_ssl = os.environ.get("DATABASE_SSL_REQUIRE", "1") == "1"
