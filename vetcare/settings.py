@@ -1,16 +1,27 @@
 """Django settings for the PawHaven Preventive-Care & Kennel Capacity System."""
+
 import os
 from pathlib import Path
 
-import dj_database_url  #
+import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 
 raw_hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "*")
 ALLOWED_HOSTS = [host.strip() for host in raw_hosts.split(",") if host.strip()]
+
+raw_csrf = os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "")
+if raw_csrf.strip():
+    CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in raw_csrf.split(",") if origin.strip()]
+else:
+    CSRF_TRUSTED_ORIGINS = [
+        f"https://{host}"
+        for host in ALLOWED_HOSTS
+        if host and host != "*" and not host.startswith(("http://", "https://"))
+    ]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -24,7 +35,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",  #
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -58,15 +69,17 @@ WSGI_APPLICATION = "vetcare.wsgi.application"
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 if DATABASE_URL:
+    use_ssl = os.environ.get("DATABASE_SSL_REQUIRE", "1") == "1"
     DATABASES = {
         "default": dj_database_url.config(
             default=DATABASE_URL,
             conn_max_age=300,
             conn_health_checks=True,
+            ssl_require=use_ssl,
         )
     }
     if DATABASES["default"].get("ENGINE") == "django.db.backends.postgresql":
-        DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True  #
+        DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 else:
     # SQLite with IMMEDIATE transactions: a booking transaction takes the write lock
     # when it BEGINs, so two people racing for the last slot are serialised and the
@@ -95,16 +108,16 @@ TIME_ZONE = "Asia/Manila"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "/static/"  #
+STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
-STATIC_ROOT = BASE_DIR / "staticfiles"  #
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",  #
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
 
