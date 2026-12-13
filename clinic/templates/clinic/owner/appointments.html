@@ -1,0 +1,31 @@
+{% extends "clinic/base.html" %}
+{% block title %}Appointments · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head d-flex justify-content-between align-items-end"><div><h1 class="h2">Appointments</h1><p>Bookings, boarding stays and their calendar files.</p></div><a class="btn btn-primary" href="{% url 'book' %}">Book a visit</a></div>
+  <div class="surface surface-pad mb-3">
+    <h2 class="h5">Upcoming</h2>
+    {% for a in upcoming %}
+    <div class="item-row">
+      <div>
+        <strong>{{ a.service.name }}</strong> · {{ a.pet.name }}
+        <div class="small muted">{{ a.date|date:"D, M j, Y" }} at {{ a.time|time:"g:i A" }}{% if a.end_date %} → check-out {{ a.end_date|date:"M j" }} ({{ a.nights }} night{{ a.nights|pluralize }}){% endif %} · {{ a.branch.name }}</div>
+        <div class="small">{{ currency }}{{ a.total|floatformat:2 }}{% if a.promo %} · promo {{ a.promo.code }}{% endif %}</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="status status-{{ a.status }}">{{ a.get_status_display }}</span>
+        <a class="btn btn-soft btn-sm" href="{% url 'appointment_ics' a.pk %}" download>.ics</a>
+        <a class="btn btn-soft btn-sm" href="{{ a.google_url }}" target="_blank" rel="noopener">Google Calendar</a>
+        <form method="post" action="{% url 'appointment_cancel' a.pk %}" data-confirm="Cancel this appointment?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Cancel</button></form>
+      </div>
+    </div>
+    {% empty %}<p class="muted mt-2 mb-0">No upcoming bookings.</p>{% endfor %}
+  </div>
+  <div class="surface surface-pad">
+    <h2 class="h5">History</h2>
+    {% for a in past %}
+    <div class="item-row"><div>{{ a.service.name }} · {{ a.pet.name }}<div class="small muted">{{ a.date|date:"M j, Y" }} · {{ a.branch.name }}</div></div><span class="status status-{{ a.status }}">{{ a.get_status_display }}</span></div>
+    {% empty %}<p class="muted mt-2 mb-0">Nothing here yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "clinic/base.html" %}
+{% block title %}Dashboard · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div><h1 class="h2">Hello, {{ user.first_name|default:user.username }}</h1><p>Here is what is coming up for your pets.</p></div>
+    <a class="btn btn-primary" href="{% url 'book' %}">Book a visit</a>
+  </div>
+
+  {% if not pets %}
+  <div class="surface surface-pad text-center my-4">
+    <h2 class="h4">Register your first pet</h2>
+    <p class="muted">Add their weight, allergies and vaccinations so every vet sees the full picture.</p>
+    <a class="btn btn-primary" href="{% url 'pet_create' %}">Add a pet</a>
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="surface surface-pad mb-3">
+        <div class="d-flex justify-content-between"><h2 class="h5">Next checkups from your vet</h2><a href="{% url 'schedule' %}" class="small">Full schedule</a></div>
+        {% for e in events %}
+        <div class="item-row">
+          <div><strong>{{ e.title }}</strong><div class="small muted">{{ e.starts_at|date:"l, M j, Y · g:i A" }}{% if e.branch %} · {{ e.branch.name }}{% endif %}</div></div>
+          <a class="btn btn-soft btn-sm" href="{% url 'event_ics' e.pk %}" download>.ics</a>
+        </div>
+        {% empty %}<p class="muted mb-0 mt-2">After a checkup, your vet's recommended next visit appears here.</p>{% endfor %}
+      </div>
+      <div class="surface surface-pad">
+        <div class="d-flex justify-content-between"><h2 class="h5">Upcoming bookings</h2><a href="{% url 'appointments' %}" class="small">All bookings</a></div>
+        {% for a in upcoming %}
+        <div class="item-row">
+          <div><strong>{{ a.service.name }}</strong> for {{ a.pet.name }}<div class="small muted">{{ a.date|date:"D, M j" }} · {{ a.time|time:"g:i A" }} · {{ a.branch.name }}</div></div>
+          <span class="status status-{{ a.status }}">{{ a.get_status_display }}</span>
+        </div>
+        {% empty %}<p class="muted mb-0 mt-2">Nothing booked yet.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="surface surface-pad mb-3">
+        <div class="d-flex justify-content-between"><h2 class="h5">My pets</h2><a href="{% url 'pet_create' %}" class="small">Add pet</a></div>
+        {% for p in pets %}
+        <div class="item-row">
+          <div class="d-flex gap-3 align-items-center"><div class="pet-avatar">{{ p.name|first }}</div>
+            <div><a href="{% url 'pet_detail' p.pk %}"><strong>{{ p.name }}</strong></a><div class="small muted">{{ p.breed|default:p.get_species_display }} · {{ p.age_label }} · {{ p.weight_kg }} kg</div></div></div>
+          <a class="btn btn-soft btn-sm" href="{% url 'diet_guide' p.pk %}">Diet guide</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% if due %}
+      <div class="surface surface-pad mb-3">
+        <h2 class="h5">Vaccines due soon</h2>
+        {% for v in due %}<div class="item-row"><div>{{ v.vaccine_name }} · {{ v.pet.name }}<div class="small muted">Due {{ v.next_due|date:"M j, Y" }}</div></div>{% if v.is_overdue %}<span class="status status-bad">Overdue</span>{% else %}<span class="status status-low">Due soon</span>{% endif %}</div>{% endfor %}
+        <a class="btn btn-soft btn-sm mt-2" href="{% url 'book' %}">Book a vaccination</a>
+      </div>
+      {% endif %}
+      <div class="surface surface-pad">
+        <div class="d-flex justify-content-between"><h2 class="h5">Recent alerts</h2><a href="{% url 'notifications' %}" class="small">View all</a></div>
+        {% for n in notifications %}<div class="item-row"><div><strong class="small">{{ n.title }}</strong><div class="small muted">{{ n.created_at|timesince }} ago</div></div>{% if not n.read %}<span class="status status-info">New</span>{% endif %}</div>{% empty %}<p class="muted mb-0 mt-2">No alerts yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

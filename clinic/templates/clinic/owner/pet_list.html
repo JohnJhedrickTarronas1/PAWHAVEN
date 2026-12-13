@@ -1,0 +1,17 @@
+{% extends "clinic/base.html" %}
+{% block title %}My pets · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head d-flex justify-content-between align-items-end"><div><h1 class="h2">My pets</h1><p>Clinical profiles your vet can see at every visit.</p></div><a class="btn btn-primary" href="{% url 'pet_create' %}">Add a pet</a></div>
+  <div class="row g-3">
+    {% for p in pets %}
+    <div class="col-md-6 col-lg-4"><div class="surface surface-pad h-100">
+      <div class="d-flex gap-3"><div class="pet-avatar">{{ p.name|first }}</div><div><h2 class="h5 mb-0"><a href="{% url 'pet_detail' p.pk %}">{{ p.name }}</a></h2><div class="small muted">{{ p.get_species_display }}{% if p.breed %} · {{ p.breed }}{% endif %}</div></div></div>
+      <div class="small mt-3">{{ p.get_sex_display }}{% if p.neutered %}, {% if p.sex == 'female' %}spayed{% else %}neutered{% endif %}{% endif %} · {{ p.age_label }} · {{ p.weight_kg }} kg</div>
+      {% if p.allergies %}<div class="mt-2"><span class="allergy-flag">Allergy: {{ p.allergies|truncatechars:40 }}</span></div>{% endif %}
+      <div class="d-flex gap-2 mt-3"><a class="btn btn-soft btn-sm" href="{% url 'pet_detail' p.pk %}">Profile</a><a class="btn btn-primary btn-sm" href="{% url 'book' %}?pet={{ p.pk }}">Book</a></div>
+    </div></div>
+    {% empty %}<div class="col-12"><div class="surface surface-pad text-center muted">No pets yet. Add your first pet to get started.</div></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "clinic/base.html" %}
+{% block title %}Admin overview · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-2"><div><h1 class="h2">Clinic overview</h1><p>Capacity, bookings and stock across all branches.</p></div><a class="btn btn-primary" href="{% url 'admin:index' %}">Manage branches, services, promos &amp; stock</a></div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ owners }}</div>Pet owners</div></div>
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ pets }}</div>Pets registered</div></div>
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ status_counts.confirmed|default:0 }}</div>Confirmed bookings</div></div>
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ currency }}{{ revenue|floatformat:0 }}</div>Booked value</div></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="surface surface-pad mb-3"><h2 class="h5">Capacity tonight &amp; today</h2>
+        {% for r in rows %}
+        <div class="item-row"><div><strong>{{ r.branch.name }}</strong><div class="small muted">{{ r.branch.hours_label }}</div>
+          <div class="progress mt-2" style="height:8px;width:240px" role="progressbar" aria-label="Kennel occupancy" aria-valuenow="{{ r.pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ r.pct }}%;background:var(--teal-600)"></div></div></div>
+          <div class="small text-end">Kennels {{ r.occupied }}/{{ r.branch.kennel_capacity }}<br>Grooming slots left {{ r.grooming_slots_left }}<br>Vet slots left {{ r.vet_slots_left }}</div></div>
+        {% endfor %}
+      </div>
+      <div class="surface surface-pad"><h2 class="h5">Next 10 bookings</h2>
+        {% for a in upcoming %}<div class="item-row py-2"><div><strong>{{ a.date|date:"M j" }} {{ a.time|time:"g:i A" }}</strong> · {{ a.service.name }}<div class="small muted">{{ a.pet.name }} · {{ a.branch.name }}</div></div><span class="status status-{{ a.status }}">{{ a.get_status_display }}</span></div>{% empty %}<p class="muted mb-0 mt-2">No bookings ahead.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="surface surface-pad mb-3"><h2 class="h5">Low or out-of-stock diet items</h2>
+        {% for s in low_stock %}<div class="item-row py-2"><div><strong class="small">{{ s.item }}</strong><div class="small muted">{{ s.branch.name }}</div></div><span class="status status-{{ s.level }}">{{ s.quantity }} left</span></div>{% empty %}<p class="muted mb-0 mt-2">Stock levels look healthy.</p>{% endfor %}
+      </div>
+      <div class="surface surface-pad"><h2 class="h5">Live promos</h2>
+        {% for p in promos %}<div class="item-row py-2"><div><span class="promo-code">{{ p.code }}</span><div class="small muted mt-1">{{ p.headline }} · until {{ p.valid_to|date:"M j" }} · used {{ p.times_used }}{% if p.max_uses %}/{{ p.max_uses }}{% endif %}</div></div></div>{% empty %}<p class="muted mb-0 mt-2">No active promos.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

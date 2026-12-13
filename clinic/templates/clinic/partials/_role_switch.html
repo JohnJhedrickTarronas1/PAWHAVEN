@@ -1,0 +1,4 @@
+<div class="role-switch" role="radiogroup" aria-label="Account type">
+  {% for radio in field %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+</div>
+{% for e in field.errors %}<div class="field-error">{{ e }}</div>{% endfor %}

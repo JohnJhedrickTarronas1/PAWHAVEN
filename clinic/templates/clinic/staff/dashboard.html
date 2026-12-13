@@ -1,0 +1,41 @@
+{% extends "clinic/base.html" %}
+{% block title %}Clinic desk · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+{% load static %}
+<div class="container">
+  <div class="page-head"><h1 class="h2">{{ user.staff_title|default:"Clinic" }} desk{% if user.branch %} · {{ user.branch.name }}{% endif %}</h1><p>Today's visits, boarders in house and recent checkups.</p></div>
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="surface surface-pad mb-3">
+        <h2 class="h5">Today</h2>
+        {% for a in todays %}
+        <div class="item-row">
+          <div><strong>{{ a.time|time:"g:i A" }}</strong> · {{ a.service.name }}<div class="small"><a href="{% url 'pet_detail' a.pet.pk %}">{{ a.pet.name }}</a> ({{ a.pet.get_species_display }}, {{ a.pet.weight_kg }} kg){% if a.pet.allergies %} <span class="allergy-flag">Allergy: {{ a.pet.allergies|truncatechars:30 }}</span>{% endif %}</div><div class="small muted">Owner {{ a.owner.display_name }}{% if a.owner.phone %} · {{ a.owner.phone }}{% endif %}</div></div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="status status-{{ a.status }}">{{ a.get_status_display }}</span>
+            {% if a.service.category == 'consultation' or a.service.category == 'vaccination' %}{% if user.is_clinic_staff and a.status != 'cancelled' %}<a class="btn btn-primary btn-sm" href="{% url 'checkup_create' a.pk %}">{% if a.checkup %}Open checkup{% else %}Start checkup{% endif %}</a>{% endif %}{% endif %}
+            {% if a.status == 'pending' %}<form method="post" action="{% url 'appointment_status' a.pk 'confirm' %}">{% csrf_token %}<button class="btn btn-soft btn-sm">Confirm</button></form>{% endif %}
+            {% if a.status == 'confirmed' and a.service.category != 'consultation' and a.service.category != 'vaccination' %}<form method="post" action="{% url 'appointment_status' a.pk 'complete' %}">{% csrf_token %}<button class="btn btn-soft btn-sm">Mark done</button></form>{% endif %}
+            {% if a.status == 'confirmed' or a.status == 'pending' %}<form method="post" action="{% url 'appointment_status' a.pk 'no-show' %}" data-confirm="Mark as no-show?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">No-show</button></form>{% endif %}
+          </div>
+        </div>
+        {% empty %}<p class="muted mt-2 mb-0">No visits today.</p>{% endfor %}
+      </div>
+      <div class="surface surface-pad">
+        <h2 class="h5">Upcoming</h2>
+        {% for a in upcoming %}
+        <div class="item-row"><div><strong>{{ a.date|date:"D, M j" }} {{ a.time|time:"g:i A" }}</strong> · {{ a.service.name }}<div class="small muted">{{ a.pet.name }} · {{ a.owner.display_name }}{% if a.end_date %} · boarding until {{ a.end_date|date:"M j" }}{% endif %}</div></div><span class="status status-{{ a.status }}">{{ a.get_status_display }}</span></div>
+        {% empty %}<p class="muted mt-2 mb-0">Nothing booked ahead.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="surface surface-pad mb-3"><h2 class="h5">Boarders tonight</h2>
+        {% for a in kennels %}<div class="item-row py-2"><div><strong>{{ a.pet.name }}</strong><div class="small muted">Until {{ a.end_date|date:"M j" }}</div></div>{% if a.pet.allergies %}<span class="allergy-flag">Allergy</span>{% endif %}</div>{% empty %}<p class="muted mb-0 mt-2">No boarders tonight.</p>{% endfor %}
+      </div>
+      <div class="surface surface-pad"><h2 class="h5">Recent checkups</h2>
+        {% for c in recent %}<div class="item-row py-2"><div><strong>{{ c.pet.name }}</strong><div class="small muted">{{ c.created_at|date:"M j" }}</div></div>{% if c.confirmed %}<span class="status status-in">Confirmed</span>{% else %}<a class="btn btn-sm btn-indigo" href="{% url 'checkup_review' c.pk %}">Review draft</a>{% endif %}</div>{% empty %}<p class="muted mb-0 mt-2">None yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

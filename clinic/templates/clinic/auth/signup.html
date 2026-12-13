@@ -1,0 +1,35 @@
+{% extends "clinic/base.html" %}
+{% block title %}Sign up · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container auth-wrap">
+  <div class="auth-card" style="max-width:620px">
+    <h1 class="h3">Create your account</h1>
+    <p class="muted">Pet owners can sign up right away. Staff and admins need a code from their clinic.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+      <div class="mb-3">{% include "clinic/partials/_role_switch.html" with field=form.role %}</div>
+      <div class="row">
+        <div class="col-sm-6">{% include "clinic/partials/_field.html" with field=form.first_name %}</div>
+        <div class="col-sm-6">{% include "clinic/partials/_field.html" with field=form.last_name %}</div>
+      </div>
+      {% include "clinic/partials/_field.html" with field=form.username %}
+      <div class="row">
+        <div class="col-sm-6">{% include "clinic/partials/_field.html" with field=form.email %}</div>
+        <div class="col-sm-6">{% include "clinic/partials/_field.html" with field=form.phone %}</div>
+      </div>
+      <div id="staff-fields" class="surface surface-pad mb-3 d-none">
+        <div id="branch-row">{% include "clinic/partials/_field.html" with field=form.branch %}</div>
+        {% include "clinic/partials/_field.html" with field=form.staff_title %}
+        {% include "clinic/partials/_field.html" with field=form.access_code %}
+      </div>
+      <div class="row">
+        <div class="col-sm-6">{% include "clinic/partials/_field.html" with field=form.password1 %}</div>
+        <div class="col-sm-6">{% include "clinic/partials/_field.html" with field=form.password2 %}</div>
+      </div>
+      <button class="btn btn-primary w-100">Create account</button>
+    </form>
+    <p class="small muted mt-3 mb-0">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}

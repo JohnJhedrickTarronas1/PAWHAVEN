@@ -1,0 +1,40 @@
+{% extends "clinic/base.html" %}
+{% block title %}Diet guide for {{ pet.name }} · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head"><h1 class="h2">Diet guide for {{ pet.name }}</h1><p>Based on your vet's latest confirmed checkup.</p></div>
+  {% if not checkup %}
+    <div class="surface surface-pad text-center"><p class="muted">{{ pet.name }} has no confirmed checkup yet, so there is no vet-approved diet plan to show.</p><a class="btn btn-primary" href="{% url 'book' %}?pet={{ pet.pk }}">Book a checkup</a></div>
+  {% else %}
+    <div class="rec-box mb-4">
+      <div class="d-flex flex-wrap justify-content-between gap-2"><strong class="display-font fs-5">{{ checkup.diet_category.name|default:"Diet recommendation" }}</strong><span class="small">From the visit on {{ checkup.created_at|date:"M j, Y" }}{% if checkup.vet %} · {{ checkup.vet.display_name }}{% endif %}</span></div>
+      <p class="mb-0 mt-2">{{ checkup.diet_recommendation }}</p>
+      {% if pet.allergies %}<p class="mb-0 mt-2 small"><span class="allergy-flag">Allergies on file: {{ pet.allergies }}</span> Items containing these are flagged below.</p>{% endif %}
+    </div>
+    <div class="row g-3">
+      {% for c in cards %}
+      <div class="col-lg-6"><div class="surface surface-pad h-100" {% if c.conflicts %}style="border-color:var(--bad)"{% endif %}>
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div><h2 class="h5 mb-0">{{ c.item.name }}</h2><div class="small muted">{{ c.item.brand }} · {{ c.item.get_species_display }}</div></div>
+          {% if c.conflicts %}<span class="allergy-flag">Contains {{ c.conflicts|join:", " }}</span>{% endif %}
+        </div>
+        {% if c.item.allergens %}<div class="small muted mt-1">Main ingredients: {{ c.item.allergens }}</div>{% endif %}
+        <h3 class="h6 mt-3">At our branches</h3>
+        {% for s in c.stock %}
+        <div class="item-row py-2"><div><strong class="small">{{ s.branch.name }}</strong><div class="small muted">{{ currency }}{{ s.price|floatformat:0 }}</div></div>
+          <span class="status status-{{ s.level }}">{% if s.level == 'out' %}Out of stock{% elif s.level == 'low' %}Only {{ s.quantity }} left{% else %}{{ s.quantity }} in stock{% endif %}</span></div>
+        {% empty %}<div class="small muted">Not stocked at our branches right now.</div>{% endfor %}
+        <h3 class="h6 mt-3">Where else to buy</h3>
+        {% for o in c.options %}
+        <div class="small d-flex justify-content-between gap-2 py-1">
+          <span>{% if o.url %}<a href="{{ o.url }}" target="_blank" rel="noopener noreferrer">{{ o.name }}</a>{% else %}{{ o.name }}{% endif %}{% if o.address %}<span class="muted"> · {{ o.address }}</span>{% endif %}</span>
+          <span>{% if o.verified %}<span class="status status-in">Verified</span>{% else %}<span class="status status-low">Unverified</span>{% endif %}</span>
+        </div>
+        {% empty %}<div class="small muted">No other sellers listed.</div>{% endfor %}
+      </div></div>
+      {% empty %}<div class="col-12 muted">No items in this diet category match {{ pet.name }}'s species yet. Ask your vet or the front desk.</div>{% endfor %}
+    </div>
+    <p class="small muted mt-3">Stock changes through the day. Call the branch to hold an item. Always check the ingredient label against {{ pet.name }}'s allergies.</p>
+  {% endif %}
+</div>
+{% endblock %}

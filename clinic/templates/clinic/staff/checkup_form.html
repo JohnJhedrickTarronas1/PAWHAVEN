@@ -1,0 +1,40 @@
+{% extends "clinic/base.html" %}
+{% load static %}
+{% block title %}Checkup · {{ pet.name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head"><h1 class="h2">Checkup: {{ pet.name }}</h1><p>{{ pet.get_species_display }} · {{ pet.breed|default:"mixed" }} · {{ pet.age_label }} · last weight {{ pet.weight_kg }} kg · {{ appt.service.name }}</p></div>
+  {% if pet.allergies or pet.conditions %}<div class="alert alert-info">{% if pet.allergies %}<strong>Allergies:</strong> {{ pet.allergies }}. {% endif %}{% if pet.conditions %}<strong>Known conditions:</strong> {{ pet.conditions }}.{% endif %}</div>{% endif %}
+  <form method="post" id="checkup-form" data-pet="{{ pet.pk }}" novalidate class="row g-3">
+    {% csrf_token %}
+    <div class="col-lg-8">
+      <div class="surface surface-pad mb-3">
+        <h2 class="h5">Vital signs</h2>
+        <div class="row">
+          <div class="col-6 col-md-4">{% include "clinic/partials/_field.html" with field=form.weight_kg %}</div>
+          <div class="col-6 col-md-4">{% include "clinic/partials/_field.html" with field=form.temperature_c %}</div>
+          <div class="col-6 col-md-4">{% include "clinic/partials/_field.html" with field=form.body_condition %}</div>
+          <div class="col-6 col-md-4">{% include "clinic/partials/_field.html" with field=form.heart_rate %}</div>
+          <div class="col-6 col-md-4">{% include "clinic/partials/_field.html" with field=form.respiratory_rate %}</div>
+        </div>
+      </div>
+      <div class="surface surface-pad mb-3">
+        <h2 class="h5">Findings</h2>
+        {% include "clinic/partials/_field.html" with field=form.clinical_findings %}
+        {% include "clinic/partials/_field.html" with field=form.diagnosis %}
+        <label class="form-label">{{ form.tags.label }}</label>
+        <div class="tag-grid">{% for cb in form.tags %}<label>{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>{% endfor %}</div>
+        {% for e in form.tags.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="rec-box position-sticky" style="top:84px">
+        <div class="small fw-semibold mb-1">Smart recommendation (draft)</div>
+        <div id="live-rec" aria-live="polite">Select tags to preview the next checkup date and diet.</div>
+      </div>
+      <button class="btn btn-primary w-100 mt-3">Save &amp; review recommendation</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/checkup.js' %}"></script>{% endblock %}

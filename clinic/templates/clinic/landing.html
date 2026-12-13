@@ -1,0 +1,103 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ CLINIC_NAME }} - Preventive care, grooming &amp; boarding{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <h1>Care that remembers the next visit.</h1>
+        <p class="lede mt-3">Book a vet, groomer or kennel in a minute. After every checkup your vet sets the next date and a diet plan, and we put it on your calendar and remind you the day before.</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="btn btn-primary btn-lg" href="{% url 'signup' %}">Create a pet owner account</a>
+          <a class="btn btn-outline-primary btn-lg" href="#map">Find the nearest branch</a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="live-panel" aria-label="Live availability today">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Open right now</h2>
+            <span class="small muted"><span class="pulse"></span> Live today</span>
+          </div>
+          {% for c in cards %}
+          <div class="live-row">
+            <div>
+              <strong>{{ c.branch.name }}</strong>
+              <div class="small muted">{{ c.branch.city }} · {{ c.branch.hours_label }}</div>
+              {% include "clinic/partials/_meter.html" with filled=c.kennels_free %}
+            </div>
+            <div class="text-end small">
+              {% if c.open_today %}
+              <div><b>{{ c.kennels_free }}</b> of {{ c.branch.kennel_capacity }} kennels free</div>
+              <div><b>{{ c.grooming_slots_left }}</b> grooming slots left</div>
+              {% else %}<span class="status status-out">Closed today</span><div><b>{{ c.kennels_free }}</b> kennels free</div>{% endif %}
+            </div>
+          </div>
+          {% empty %}<p class="muted">Branches will appear here once the clinic adds them.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="services">
+  <div class="container">
+    <div class="row g-4 align-items-end mb-4">
+      <div class="col-md-8"><h2>Services and transparent pricing</h2><p class="muted mb-0">The price you see is the price you pay. Boarding is charged per night; promos are applied at booking.</p></div>
+    </div>
+    <ul class="nav nav-pills price-tabs gap-2 mb-3" role="tablist">
+      {% for group, list in service_groups.items %}
+      <li class="nav-item" role="presentation"><button class="nav-link {% if forloop.first %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-{{ forloop.counter }}" type="button" role="tab">{{ group }}</button></li>
+      {% endfor %}
+    </ul>
+    <div class="tab-content surface surface-pad">
+      {% for group, list in service_groups.items %}
+      <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" id="tab-{{ forloop.counter }}" role="tabpanel">
+        {% for s in list %}
+        <div class="price-row">
+          <div><strong>{{ s.name }}</strong><div class="muted small">{{ s.description }}</div></div>
+          <div class="price">{{ currency }}{{ s.price|floatformat:0 }}<small>{{ s.price_unit }}</small></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="promos">
+  <div class="container">
+    <h2>Active promos</h2>
+    <p class="muted">Enter the code on the booking page. Codes work only on the services listed.</p>
+    <div class="row g-3">
+      {% for p in promos %}
+      <div class="col-md-4"><div class="promo-card">
+        <span class="promo-code">{{ p.code }}</span>
+        <h3 class="h5 mt-2 mb-1">{{ p.headline }}{% if p.applies_to %} · {{ p.get_applies_to_display }}{% endif %}</h3>
+        <div class="small">{{ p.description }}</div>
+        <div class="small muted mt-1">Valid until {{ p.valid_to|date:"M j, Y" }}</div>
+      </div></div>
+      {% empty %}<div class="col-12 muted">No promos are running right now. Check back soon.</div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="map">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+      <div><h2>Our branches</h2><p class="muted mb-0">Tap a pin for hours, contact details and live slots.</p></div>
+      <button id="find-nearest" class="btn btn-indigo">Find my nearest branch</button>
+    </div>
+    <p id="nearest-status" class="small muted" aria-live="polite">Share your location to see the closest clinic.</p>
+    <div id="branch-map" data-api="{% url 'api_branches' %}" role="region" aria-label="Map of clinic branches"></div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container text-center">
+    <h2>Ready to book?</h2>
+    <p class="muted">Owners register pets and book. Vets and groomers record checkups. Admins keep every branch running.</p>
+    <a class="btn btn-primary" href="{% url 'signup' %}">Sign up</a> <a class="btn btn-outline-primary" href="{% url 'login' %}">Log in</a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/map.js' %}"></script>{% endblock %}

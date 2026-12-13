@@ -1,0 +1,12 @@
+{% extends "clinic/base.html" %}
+{% block title %}Alerts · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:820px">
+  <div class="page-head"><h1 class="h2">Alerts</h1><p>Booking confirmations, checkup summaries and 24-hour reminders.</p></div>
+  <div class="surface surface-pad">
+    {% for n in items %}
+    <div class="item-row align-items-start"><div><strong>{{ n.title }}</strong><div>{{ n.message }}</div><div class="small muted">{{ n.created_at|date:"M j, Y g:i A" }}</div></div>{% if n.link %}<a class="btn btn-soft btn-sm" href="{{ n.link }}">Open</a>{% endif %}</div>
+    {% empty %}<p class="muted mb-0">No alerts yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ pet.name }} · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div class="d-flex gap-3 align-items-center"><div class="pet-avatar" style="width:64px;height:64px;font-size:1.8rem">{{ pet.name|first }}</div>
+      <div><h1 class="h2 mb-0">{{ pet.name }}</h1><p>{{ pet.get_species_display }}{% if pet.breed %} · {{ pet.breed }}{% endif %} · Owner: {{ pet.owner.display_name }}</p></div></div>
+    {% if is_owner %}<div class="d-flex gap-2"><a class="btn btn-soft" href="{% url 'pet_edit' pet.pk %}">Edit</a><a class="btn btn-soft" href="{% url 'diet_guide' pet.pk %}">Diet guide</a><a class="btn btn-primary" href="{% url 'book' %}?pet={{ pet.pk }}">Book</a></div>{% endif %}
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="surface surface-pad mb-3">
+        <h2 class="h5">Clinical profile</h2>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><div class="vital"><span class="small muted">Weight</span><b>{{ pet.weight_kg }} kg</b></div></div>
+          <div class="col-6"><div class="vital"><span class="small muted">Age</span><b>{{ pet.age_label }}</b></div></div>
+          <div class="col-6"><div class="vital"><span class="small muted">Sex</span><b>{{ pet.get_sex_display }}</b></div></div>
+          <div class="col-6"><div class="vital"><span class="small muted">{% if pet.sex == 'female' %}Spayed{% else %}Neutered{% endif %}</span><b>{{ pet.neutered|yesno:"Yes,No" }}</b></div></div>
+        </div>
+        <div class="small muted mt-3">Known allergies</div>
+        <div>{% if pet.allergies %}<span class="allergy-flag">{{ pet.allergies }}</span>{% else %}None recorded{% endif %}</div>
+        <div class="small muted mt-3">Existing conditions</div>
+        <div>{{ pet.conditions|default:"None recorded" }}</div>
+      </div>
+      {% if next_event %}
+      <div class="rec-box">
+        <strong>Next checkup: {{ next_event.starts_at|date:"l, M j, Y" }}</strong>
+        <div class="small mb-2">{{ next_event.starts_at|date:"g:i A" }}{% if next_event.branch %} · {{ next_event.branch.name }}{% endif %}</div>
+        {% if is_owner %}{% url 'event_ics' next_event.pk as ics %}{% include "clinic/partials/_cal_buttons.html" with ics_url=ics google_url=next_event.google_url %}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="col-lg-7">
+      <div class="surface surface-pad mb-3">
+        <div class="d-flex justify-content-between"><h2 class="h5">Vaccination history</h2>{% if is_owner %}<a class="btn btn-soft btn-sm" href="{% url 'vaccination_add' pet.pk %}">Add vaccination</a>{% endif %}</div>
+        {% for v in vaccinations %}
+        <div class="item-row">
+          <div><strong>{{ v.vaccine_name }}</strong><div class="small muted">Given {{ v.date_given|date:"M j, Y" }}{% if v.administered_by %} · {{ v.administered_by }}{% endif %}{% if v.notes %} · {{ v.notes }}{% endif %}</div></div>
+          <div class="d-flex gap-2 align-items-center">
+            {% if v.next_due %}{% if v.is_overdue %}<span class="status status-bad">Overdue {{ v.next_due|date:"M j" }}</span>{% else %}<span class="status status-in">Next {{ v.next_due|date:"M j, Y" }}</span>{% endif %}{% endif %}
+            {% if is_owner %}<form method="post" action="{% url 'vaccination_delete' v.pk %}" data-confirm="Remove this vaccination record?">{% csrf_token %}<button class="btn btn-sm btn-soft" aria-label="Remove">Remove</button></form>{% endif %}
+          </div>
+        </div>
+        {% empty %}<p class="muted mb-0 mt-2">No vaccinations recorded yet.</p>{% endfor %}
+      </div>
+      <div class="surface surface-pad">
+        <h2 class="h5">Checkup history</h2>
+        {% for c in checkups %}
+        <div class="item-row align-items-start">
+          <div>
+            <strong>{{ c.created_at|date:"M j, Y" }}</strong> · {{ c.weight_kg }} kg
+            <div class="small">{{ c.diagnosis|default:c.clinical_findings|truncatechars:120 }}</div>
+            <div class="mt-1">{% for t in c.tag_labels %}<span class="status status-info me-1">{{ t }}</span>{% endfor %}</div>
+          </div>
+          {% if c.next_checkup_date %}<span class="small muted text-end">Next: {{ c.next_checkup_date|date:"M j, Y" }}</span>{% endif %}
+        </div>
+        {% empty %}<p class="muted mb-0 mt-2">Checkups appear here once your vet confirms them.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

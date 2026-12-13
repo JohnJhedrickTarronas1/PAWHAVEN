@@ -1,0 +1,36 @@
+{% extends "clinic/base.html" %}
+{% block title %}Review recommendation · {{ pet.name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:900px">
+  <div class="page-head"><h1 class="h2">Review &amp; confirm: {{ pet.name }}</h1><p>Adjust the suggestion if needed. Confirming posts it to the owner's schedule and sets the 24-hour reminder.</p></div>
+  <div class="surface surface-pad mb-3">
+    <div class="row g-2">
+      <div class="col-6 col-md-3"><div class="vital"><span class="small muted">Weight</span><b>{{ checkup.weight_kg }} kg</b></div></div>
+      <div class="col-6 col-md-3"><div class="vital"><span class="small muted">Temp</span><b>{{ checkup.temperature_c|default:"-" }}</b></div></div>
+      <div class="col-6 col-md-3"><div class="vital"><span class="small muted">Heart rate</span><b>{{ checkup.heart_rate|default:"-" }}</b></div></div>
+      <div class="col-6 col-md-3"><div class="vital"><span class="small muted">Resp. rate</span><b>{{ checkup.respiratory_rate|default:"-" }}</b></div></div>
+    </div>
+    <p class="mt-3 mb-1"><strong>Findings:</strong> {{ checkup.clinical_findings }}</p>
+    {% if checkup.diagnosis %}<p class="mb-1"><strong>Diagnosis:</strong> {{ checkup.diagnosis }}</p>{% endif %}
+    {% for t in checkup.tag_labels %}<span class="status status-info me-1">{{ t }}</span>{% endfor %}
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="rec-box mb-3">
+      <strong>Why we suggest this</strong>
+      <ul>{% for r in checkup.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+    </div>
+    <div class="surface surface-pad">
+      <div class="row">
+        <div class="col-md-6">{% include "clinic/partials/_field.html" with field=form.next_checkup_date %}</div>
+        <div class="col-md-6">{% include "clinic/partials/_field.html" with field=form.diet_category %}</div>
+      </div>
+      {% include "clinic/partials/_field.html" with field=form.diet_recommendation %}
+      <div class="d-flex flex-wrap gap-2">
+        <button name="action" value="confirm" class="btn btn-primary">Confirm &amp; send to owner</button>
+        <button name="action" value="save" class="btn btn-soft">Save draft</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ title }} · {{ CLINIC_NAME }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:760px">
+  <div class="page-head"><h1 class="h2">{{ title }}</h1></div>
+  <form method="post" class="surface surface-pad" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+    <div class="row">
+      {% for field in form %}
+        {% if field.name == 'allergies' or field.name == 'conditions' %}<div class="col-12">{% else %}<div class="col-sm-6">{% endif %}
+        {% include "clinic/partials/_field.html" %}</div>
+      {% endfor %}
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a class="btn btn-soft" href="{% if pet %}{% url 'pet_detail' pet.pk %}{% else %}{% url 'pet_list' %}{% endif %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}
