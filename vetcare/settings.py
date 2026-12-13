@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import dj_database_url
 
@@ -71,6 +72,42 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "vetcare.wsgi.application"
 
+# Valid libpq / psycopg options commonly seen in Postgres URLs
+VALID_PG_PARAMS = {
+    "sslmode",
+    "sslcert",
+    "sslkey",
+    "sslrootcert",
+    "sslcrl",
+    "sslcompression",
+    "sslsni",
+    "ssl_min_protocol_version",
+    "ssl_max_protocol_version",
+    "connect_timeout",
+    "application_name",
+    "options",
+    "keepalives",
+    "keepalives_idle",
+    "keepalives_interval",
+    "keepalives_count",
+    "target_session_attrs",
+}
+
+
+def sanitize_db_url(url: str) -> str:
+    parts = urlsplit(url)
+    if not parts.query:
+        return url
+    filtered_query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k.lower() in VALID_PG_PARAMS
+    ]
+    return urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, urlencode(filtered_query), parts.fragment)
+    )
+
+
 # Use Postgres from DATABASE_URL or Supabase/Vercel POSTGRES_* variables when present;
 # fall back to local SQLite with IMMEDIATE transactions when unset.
 DATABASE_URL = (
@@ -81,10 +118,11 @@ DATABASE_URL = (
 )
 
 if DATABASE_URL:
+    clean_db_url = sanitize_db_url(DATABASE_URL)
     use_ssl = os.environ.get("DATABASE_SSL_REQUIRE", "1") == "1"
     DATABASES = {
         "default": dj_database_url.config(
-            default=DATABASE_URL,
+            default=clean_db_url,
             conn_max_age=300,
             conn_health_checks=True,
             ssl_require=use_ssl,
